@@ -4,6 +4,56 @@ import { describe, it, mock } from "node:test";
 import * as serverModule from "../src/mailjet-mcp.js";
 import https from "node:https";
 import EventEmitter from "node:events";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
+
+describe("CLI entry point", () => {
+  const entryPoint = fileURLToPath(new URL("../src/mailjet-mcp.js", import.meta.url));
+  const env = { ...process.env, NODE_ENV: "production", MAILJET_API_KEY: "" };
+
+  function run(args) {
+    const result = spawnSync(process.execPath, args, { env, encoding: "utf8", timeout: 10000 });
+    assert.ifError(result.error);
+    return result;
+  }
+
+  function assertMainInvoked(result) {
+    assert.strictEqual(result.status, 1);
+    assert.match(result.stderr, /Please provide a valid MAILJET_API_KEY/);
+  }
+
+  it("runs main when executed directly", () => {
+    assertMainInvoked(run([entryPoint]));
+  });
+
+  it("runs main through an npm-style .bin symlink", (t) => {
+    const directory = mkdtempSync(join(tmpdir(), "mailjet-cli-"));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const executable = join(directory, "mailjet-mcp-server");
+    symlinkSync(entryPoint, executable);
+    assertMainInvoked(run([executable]));
+  });
+
+  it("does not run main when imported by another entry point", (t) => {
+    const directory = mkdtempSync(join(tmpdir(), "mailjet-import-"));
+    t.after(() => rmSync(directory, { recursive: true, force: true }));
+    const importer = join(directory, "importer.mjs");
+    writeFileSync(importer, `import { mcpRequestHeaders } from ${JSON.stringify(new URL("../src/mailjet-mcp.js", import.meta.url).href)};\nconsole.log(mcpRequestHeaders["User-Agent"]);\n`);
+    const result = run([importer]);
+    assert.strictEqual(result.status, 0);
+    assert.match(result.stdout, /Mailjet\/MCP-SERVER-HTTP\//);
+    assert.doesNotMatch(result.stderr, /Fatal error in main/);
+  });
+
+  it("can be imported without an argv entry point", () => {
+    const result = run(["--input-type=module", "--eval", `await import(${JSON.stringify(new URL("../src/mailjet-mcp.js", import.meta.url).href)})`]);
+    assert.strictEqual(result.status, 0);
+    assert.doesNotMatch(result.stderr, /Fatal error in main/);
+  });
+});
 
 // Mock OpenAPI spec for testing
 const mockOpenApiSpec = {
