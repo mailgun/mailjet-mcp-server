@@ -4,7 +4,7 @@ import { default as titleMapping } from "./titleOperationMapping.json" with { ty
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import yaml from "js-yaml";
 import https from "node:https";
-import { createReadStream } from "node:fs";
+import { createReadStream, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import process from "node:process";
 import { z } from "zod";
@@ -13,7 +13,7 @@ import packageInfo from "../package.json" with { type: "json" };
 
 const __dirname = import.meta.dirname;
 
-const isLocalUse = !!process.argv[1] && resolve(process.argv[1]) === import.meta.filename;
+const isLocalUse = !!process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename;
 // Identify if the file is currently imported by another project, which should prevent from firing main
 const isImported = !isLocalUse;
 export const mcpVersion = packageInfo.version
