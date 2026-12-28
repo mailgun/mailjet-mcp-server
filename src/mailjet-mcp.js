@@ -4,7 +4,7 @@ import { default as titleMapping } from "./titleOperationMapping.json" with { ty
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import yaml from "js-yaml";
 import https from "node:https";
-import { createReadStream } from "node:fs";
+import { createReadStream, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import process from "node:process";
 import { z } from "zod";
@@ -13,9 +13,24 @@ import packageInfo from "../package.json" with { type: "json" };
 
 const __dirname = import.meta.dirname;
 
-const isLocalUse = !!process.argv[1] && resolve(process.argv[1]) === import.meta.filename;
+/**
+ * Tell whether this file is the script node was started with, following symlinks (npx and global installs run the bin through one).
+ * A script path that cannot be resolved (stdin, extensionless path, custom launcher) means the file is being imported.
+ * @returns {boolean}
+ */
+function isLocalUse() {
+  if (!process.argv[1]) {
+    return false;
+  }
+  try {
+    return realpathSync(process.argv[1]) === import.meta.filename;
+  } catch {
+    return false;
+  }
+}
+
 // Identify if the file is currently imported by another project, which should prevent from firing main
-const isImported = !isLocalUse;
+const isImported = !isLocalUse();
 export const mcpVersion = packageInfo.version
 // Headers that will be used to identify MCP as a source for Mailjet request generated, considering we will serve imported version through http
 export const mcpRequestHeaders = {

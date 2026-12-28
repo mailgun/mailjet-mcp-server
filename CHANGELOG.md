@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2026-12-28
+
+### Fixed
+
+- **CLI Startup**:
+  - The server no longer exits silently when started through its `bin` entry (`npx`, global install): the entry point detection now resolves symlinks before comparing paths, so `main()` runs when the file is launched through `node_modules/.bin`.
+  - The entry point detection falls back to "imported" when the script path cannot be resolved (script read from stdin, extensionless path), so importing the module never throws.
+  - Added tests covering direct, symlinked and imported startup.
+  - Fixes [#22](https://github.com/mailgun/mailjet-mcp-server/issues/22). Thanks to [@glensc](https://github.com/glensc) for the fix and to [@bk-one](https://github.com/bk-one) for the report.
+
 ## [1.2.0] - 2026-10-29
 
 ### Added
