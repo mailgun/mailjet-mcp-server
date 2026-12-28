@@ -53,6 +53,15 @@ describe("CLI entry point", () => {
     assert.strictEqual(result.status, 0);
     assert.doesNotMatch(result.stderr, /Fatal error in main/);
   });
+
+  it("can be imported when the argv entry point is not a file", () => {
+    const source = `const { mcpRequestHeaders } = await import(${JSON.stringify(new URL("../src/mailjet-mcp.js", import.meta.url).href)});\nconsole.log(mcpRequestHeaders["User-Agent"]);\n`;
+    // "-" makes node read the script from stdin, leaving a process.argv[1] that does not exist on disk
+    const result = spawnSync(process.execPath, ["--input-type=module", "-"], { env, input: source, encoding: "utf8", timeout: 10000 });
+    assert.ifError(result.error);
+    assert.strictEqual(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Mailjet\/MCP-SERVER-HTTP\//);
+  });
 });
 
 // Mock OpenAPI spec for testing
